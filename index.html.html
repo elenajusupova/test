@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Замерзшая деревня 🎄</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Comic Sans MS', cursive, sans-serif; }
+
+  #game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(to bottom, #1a2a4a 0%, #2d4a7a 50%, #e8f4ff 100%);
+    cursor: none;
+  }
+
+  /* ===== Деревня (открывается под льдом) ===== */
+  #village {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* Луна и звёзды */
+  .moon {
+    position: absolute;
+    top: 5%;
+    right: 10%;
+    width: 80px;
+    height: 80px;
+    background: radial-gradient(circle at 35% 35%, #fff8d6, #ffe58a);
+    border-radius: 50%;
+    box-shadow: 0 0 40px #fff8d6, 0 0 80px rgba(255, 248, 214, 0.5);
+  }
+  .star {
+    position: absolute;
+    color: #fff;
+    font-size: 20px;
+    animation: twinkle 2s infinite;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.7); }
+  }
+
+  /* Земля / снег */
+  .ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 35%;
+    background: linear-gradient(to bottom, #e8f4ff 0%, #ffffff 50%, #d4e8f7 100%);
+    border-top: 4px solid #b8d8f0;
+  }
+
+  /* Интерактивные объекты деревни */
+  .obj {
+    position: absolute;
+    cursor: none;
+    transition: transform 0.3s;
+    z-index: 2;
+  }
+  .obj:hover { transform: scale(1.1); }
+  .obj.shake { animation: shake 0.5s; }
+  @keyframes shake {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-5deg); }
+    75% { transform: rotate(5deg); }
+  }
+
+  /* Ёлка */
+  .tree { bottom: 28%; }
+  .tree-body {
+    width: 0; height: 0;
+    border-left: 60px solid transparent;
+    border-right: 60px solid transparent;
+    border-bottom: 120px solid #1e6b3a;
+    position: relative;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+  }
+  .tree-body::after {
+    content: '';
+    position: absolute;
+    bottom: -140px;
+    left: -40px;
+    width: 0; height: 0;
+    border-left: 40px solid transparent;
+    border-right: 40px solid transparent;
+    border-bottom: 40px solid #1e6b3a;
+  }
+  .tree-trunk {
+    width: 20px; height: 25px;
+    background: #5a3a1a;
+    margin: -20px auto 0;
+  }
+  .tree-star {
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 30px;
+    animation: glow 1.5s infinite;
+  }
+  @keyframes glow {
+    0%, 100% { filter: drop-shadow(0 0 8px gold); }
+    50% { filter: drop-shadow(0 0 20px gold); }
+  }
+  .tree-ornament {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  /* Домик */
+  .house { bottom: 28%; }
+  .house-body {
+    width: 140px; height: 100px;
+    background: linear-gradient(to bottom, #c87533, #8b4513);
+    position: relative;
+    border: 3px solid #5a2d0c;
+  }
+  .house-roof {
+    width: 0; height: 0;
+    border-left: 80px solid transparent;
+    border-right: 80px solid transparent;
+    border-bottom: 60px solid #8b0000;
+    position: absolute;
+    top: -60px;
+    left: -10px;
+  }
+  .house-roof::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -80px;
+    width: 0; height: 0;
+    border-left: 80px solid transparent;
+    border-right: 80px solid transparent;
+    border-bottom: 20px solid white;
+    transform: translateY(-5px);
+  }
+  .house-window {
+    position: absolute;
+    width: 35px; height: 35px;
+    background: #ffeb99;
+    border: 3px solid #5a2d0c;
+    box-shadow: 0 0 15px #ffeb99;
+    animation: windowGlow 2s infinite;
+  }
+  @keyframes windowGlow {
+    0%, 100% { box-shadow: 0 0 15px #ffeb99; }
+    50% { box-shadow: 0 0 25px #ffd700; }
+  }
+  .house-door {
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 35px; height: 50px;
+    background: #3d1f0a;
+    border: 3px solid #5a2d0c;
+    border-bottom: none;
+  }
+  .chimney {
+    position: absolute;
+    top: -40px; right: 20px;
+    width: 20px; height: 30px;
+    background: #8b0000;
+  }
+  .smoke {
+    position: absolute;
+    top: -50px; right: 22px;
+    width: 15px; height: 15px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 50%;
+    animation: smoke 3s infinite;
+  }
+  @keyframes smoke {
+    0% { transform: translateY(0) scale(1); opacity: 0.7; }
+    100% { transform: translateY(-60px) scale(2); opacity: 0; }
+  }
+
+  /* Магазин */
+  .shop { bottom: 28%; }
+  .shop-body {
+    width: 160px; height: 110px;
+    background: linear-gradient(to bottom, #ff6b9d, #c44569);
+    position: relative;
+    border: 3px solid #8b2e4a;
+  }
+  .shop-sign {
+    position: absolute;
+    top: -35px; left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    padding: 5px 15px;
+    border: 3px solid #8b2e4a;
+    border-radius: 10px;
+    font-weight: bold;
+    color: #c44569;
+    font-size: 14px;
+  }
+  .shop-window {
+    position: absolute;
+    bottom: 20px; left: 15px;
+    width: 60px; height: 60px;
+    background: #a8e6ff;
+    border: 3px solid #8b2e4a;
+  }
+  .shop-door {
+    position: absolute;
+    bottom: 0; right: 20px;
+    width: 40px; height: 70px;
+    background: #8b2e4a;
+    border: 3px solid #5a1d30;
+    border-bottom: none;
+  }
+  .candy-cane {
+    position: absolute;
+    top: 5px; right: 5px;
+    font-size: 25px;
+  }
+
+  /* Фонарь */
+  .lamp { bottom: 28%; }
+  .lamp-post {
+    width: 6px; height: 100px;
+    background: #333;
+    margin: 0 auto;
+  }
+  .lamp-head {
+    width: 40px; height: 40px;
+    background: radial-gradient(circle, #ffeb3b, #ff9800);
+    border-radius: 50%;
+    margin: 0 auto;
+    box-shadow: 0 0 30px #ffeb3b, 0 0 60px rgba(255, 235, 59, 0.5);
+    animation: lampGlow 2s infinite;
+  }
+  @keyframes lampGlow {
+    0%, 100% { box-shadow: 0 0 30px #ffeb3b, 0 0 60px rgba(255, 235, 59, 0.5); }
+    50% { box-shadow: 0 0 40px #ffeb3b, 0 0 80px rgba(255, 235, 59, 0.7); }
+  }
+
+  /* Снеговик */
+  .snowman { bottom: 28%; }
+  .snowman-body-bottom {
+    width: 80px; height: 80px;
+    background: radial-gradient(circle at 30% 30%, #fff, #d4e8f7);
+    border-radius: 50%;
+    margin: 0 auto;
+    position: relative;
+  }
+  .snowman-body-top {
+    width: 55px; height: 55px;
+    background: radial-gradient(circle at 30% 30%, #fff, #d4e8f7);
+    border-radius: 50%;
+    margin: -20px auto 0;
+    position: relative;
+  }
+  .snowman-hat {
+    position: absolute;
+    top: -25px; left: 50%;
+    transform: translateX(-50%);
+    width: 40px; height: 30px;
+    background: #222;
+    border-top: 5px solid #c00;
+  }
+  .snowman-nose {
+    position: absolute;
+    top: 15px; left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 20px solid #ff6b00;
+    transform-origin: top;
+    transform: translateX(-50%) rotate(90deg);
+  }
+  .snowman-eye {
+    position: absolute;
+    width: 6px; height: 6px;
+    background: #000;
+    border-radius: 50%;
+    top: 12px;
+  }
+
+  /* Падающий снег */
+  .snowflake {
+    position: absolute;
+    color: white;
+    top: -20px;
+    animation: fall linear infinite;
+    pointer-events: none;
+    z-index: 1;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(360deg); }
+  }
+
+  /* ===== Ледяной слой ===== */
+  #iceCanvas {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: auto;
+  }
+
+  /* ===== Варежка-курсор ===== */
+  #mitten {
+    position: fixed;
+    width: 70px;
+    height: 70px;
+    pointer-events: none;
+    z-index: 100;
+    transform: translate(-50%, -50%);
+    transition: transform 0.05s;
+    filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.4));
+  }
+  #mitten.scratching { transform: translate(-50%, -50%) rotate(-15deg) scale(1.1); }
+
+  /* ===== Стартовый экран ===== */
+  #startScreen {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(26,42,74,0.8), rgba(26,42,74,0.95));
+    color: white;
+    text-align: center;
+    padding: 20px;
+  }
+  #startScreen h1 {
+    font-size: 48px;
+    margin-bottom: 20px;
+    text-shadow: 0 0 20px #4fc3f7, 0 4px 8px rgba(0,0,0,0.5);
+    animation: titlePulse 2s infinite;
+  }
+  @keyframes titlePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  #startScreen p {
+    font-size: 22px;
+    margin-bottom: 30px;
+    max-width: 600px;
+    line-height: 1.5;
+  }
+  #startBtn {
+    padding: 20px 50px;
+    font-size: 28px;
+    background: linear-gradient(135deg, #ff6b6b, #c44569);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 20px rgba(196, 69, 105, 0.5);
+    transition: all 0.3s;
+  }
+  #startBtn:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(196, 69, 105, 0.7); }
+
+  /* ===== Подсказка о стирании ===== */
+  #hint {
+    position: absolute;
+    bottom: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,255,255,0.95);
+    padding: 15px 30px;
+    border-radius: 30px;
+    font-size: 20px;
+    color: #2d4a7a;
+    z-index: 6;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    animation: bounce 1.5s infinite;
+    display: none;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-10px); }
+  }
+
+  /* ===== Прогресс стирания ===== */
+  #progress {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,255,255,0.9);
+    padding: 10px 25px;
+    border-radius: 25px;
+    font-size: 18px;
+    color: #2d4a7a;
+    z-index: 6;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    display: none;
+  }
+  #progressBar {
+    display: inline-block;
+    width: 150px;
+    height: 15px;
+    background: #d4e8f7;
+    border-radius: 10px;
+    margin-left: 10px;
+    overflow: hidden;
+    vertical-align: middle;
+  }
+  #progressFill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #4fc3f7, #29b6f6);
+    transition: width 0.3s;
+  }
+
+  /* ===== Модальное окно с вопросом ===== */
+  #modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+  }
+  #modal.show { display: flex; }
+  .modal-content {
+    background: linear-gradient(135deg, #fff8e1, #ffffff);
+    border-radius: 30px;
+    padding: 30px;
+    max-width: 600px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    border: 5px solid #ff6b6b;
+    position: relative;
+    animation: popIn 0.4s;
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .modal-content h2 {
+    color: #c44569;
+    font-size: 28px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .question-text {
+    font-size: 24px;
+    color: #2d4a7a;
+    text-align: center;
+    margin: 20px 0;
+    line-height: 1.4;
+  }
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-top: 20px;
+  }
+  .answer-btn {
+    padding: 15px;
+    font-size: 20px;
+    background: linear-gradient(135deg, #4fc3f7, #29b6f6);
+    color: white;
+    border: 3px solid #0288d1;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .answer-btn:hover { transform: scale(1.05); }
+  .answer-btn.correct {
+    background: linear-gradient(135deg, #66bb6a, #43a047);
+    border-color: #2e7d32;
+    animation: correctPulse 0.5s;
+  }
+  .answer-btn.wrong {
+    background: linear-gradient(135deg, #ef5350, #e53935);
+    border-color: #c62828;
+    animation: wrongShake 0.5s;
+  }
+  @keyframes correctPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+  @keyframes wrongShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  .hint-btn {
+    display: block;
+    margin: 20px auto 0;
+    padding: 10px 25px;
+    background: linear-gradient(135deg, #ffd54f, #ffb300);
+    border: 3px solid #f57f17;
+    border-radius: 20px;
+    font-size: 18px;
+    cursor: pointer;
+    font-family: inherit;
+    color: #5d4037;
+  }
+  .hint-btn:hover { transform: scale(1.05); }
+  .hint-text {
+    background: #fff9c4;
+    padding: 15px;
+    border-radius: 15px;
+    margin-top: 15px;
+    font-size: 18px;
+    color: #5d4037;
+    text-align: center;
+    border: 2px dashed #f57f17;
+    display: none;
+  }
+  .hint-text.show { display: block; animation: popIn 0.3s; }
+  .close-modal {
+    position: absolute;
+    top: 10px; right: 15px;
+    background: #ff6b6b;
+    color: white;
+    border: none;
+    width: 35px; height: 35px;
+    border-radius: 50%;
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  /* ===== Счётчик ===== */
+  #score {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #ffd54f, #ffb300);
+    padding: 10px 20px;
+    border-radius: 25px;
+    font-size: 20px;
+    color: #5d4037;
+    font-weight: bold;
+    z-index: 6;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    display: none;
+  }
+
+  /* ===== Финальный экран ===== */
+  #finalScreen {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(255,215,0,0.3), rgba(26,42,74,0.95));
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    color: white;
+    text-align: center;
+  }
+  #finalScreen.show { display: flex; }
+  #finalScreen h1 {
+    font-size: 60px;
+    margin-bottom: 20px;
+    text-shadow: 0 0 30px gold;
+  }
+  #finalScreen p { font-size: 28px; margin-bottom: 30px; }
+</style>
+</head>
+<body>
+
+<div id="game">
+  <!-- Деревня (под слоем льда) -->
+  <div id="village">
+    <div class="moon"></div>
+    <div class="star" style="top:10%;left:15%">✦</div>
+    <div class="star" style="top:20%;left:30%;animation-delay:0.5s">✦</div>
+    <div class="star" style="top:8%;left:50%;animation-delay:1s">✦</div>
+    <div class="star" style="top:25%;left:70%;animation-delay:1.5s">✦</div>
+    <div class="star" style="top:15%;left:85%;animation-delay:0.8s">✦</div>
+
+    <div class="ground"></div>
+
+    <!-- Ёлка -->
+    <div class="obj tree" style="left: 8%;" data-q="tree">
+      <div class="tree-star">⭐</div>
+      <div class="tree-body">
+        <div class="tree-ornament" style="background:#ff0000;color:#ff0000;top:30px;left:-15px"></div>
+        <div class="tree-ornament" style="background:#ffd700;color:#ffd700;top:60px;left:10px"></div>
+        <div class="tree-ornament" style="background:#00bfff;color:#00bfff;top:90px;left:-20px"></div>
+      </div>
+      <div class="tree-trunk"></div>
+    </div>
+
+    <!-- Домик -->
+    <div class="obj house" style="left: 28%;" data-q="house">
+      <div class="chimney"></div>
+      <div class="smoke"></div>
+      <div class="house-roof"></div>
+      <div class="house-body">
+        <div class="house-window" style="top:15px;left:15px"></div>
+        <div class="house-window" style="top:15px;right:15px"></div>
+        <div class="house-door"></div>
+      </div>
+    </div>
+
+    <!-- Магазин -->
+    <div class="obj shop" style="left: 52%;" data-q="shop">
+      <div class="shop-sign">🎁 ПОДАРКИ</div>
+      <div class="shop-body">
+        <div class="shop-window">
+          <div class="candy-cane">🍭</div>
+        </div>
+        <div class="shop-door"></div>
+      </div>
+    </div>
+
+    <!-- Фонарь -->
+    <div class="obj lamp" style="left: 75%;" data-q="lamp">
+      <div class="lamp-head"></div>
+      <div class="lamp-post"></div>
+    </div>
+
+    <!-- Снеговик -->
+    <div class="obj snowman" style="left: 88%;" data-q="snowman">
+      <div class="snowman-body-top">
+        <div class="snowman-hat"></div>
+        <div class="snowman-eye" style="left:15px"></div>
+        <div class="snowman-eye" style="right:15px"></div>
+        <div class="snowman-nose"></div>
+      </div>
+      <div class="snowman-body-bottom"></div>
+    </div>
+  </div>
+
+  <!-- Ледяной слой (canvas) -->
+  <canvas id="iceCanvas"></canvas>
+
+  <!-- Варежка-курсор -->
+  <svg id="mitten" viewBox="0 0 100 100">
+    <defs>
+      <radialGradient id="mittGrad" cx="50%" cy="40%">
+        <stop offset="0%" stop-color="#ff8a8a"/>
+        <stop offset="100%" stop-color="#c44569"/>
+      </radialGradient>
+    </defs>
+    <!-- Основа варежки -->
+    <path d="M 30 90 Q 20 60 25 40 Q 28 25 45 20 Q 60 18 70 30 Q 78 40 75 60 Q 72 80 65 90 Z"
+          fill="url(#mittGrad)" stroke="#8b2e4a" stroke-width="3"/>
+    <!-- Большой палец -->
+    <path d="M 70 45 Q 85 40 88 55 Q 90 65 80 70 Q 72 72 70 65 Z"
+          fill="url(#mittGrad)" stroke="#8b2e4a" stroke-width="3"/>
+    <!-- Меховая оторочка -->
+    <ellipse cx="47" cy="88" rx="22" ry="8" fill="white" stroke="#ddd" stroke-width="1"/>
+    <!-- Узор -->
+    <path d="M 35 50 L 60 50 M 35 60 L 60 60 M 35 70 L 60 70" stroke="white" stroke-width="2" stroke-dasharray="3,3" fill="none"/>
+    <!-- Снежинка -->
+    <text x="47" y="45" text-anchor="middle" font-size="18" fill="white">❄</text>
+  </svg>
+
+  <!-- Стартовый экран -->
+  <div id="startScreen">
+    <h1>🎄 Замерзшая деревня ❄</h1>
+    <p>Наступила зима и деревня покрылась волшебным льдом!<br>
+    Помоги Деду Морозу расколдовать деревню —<br>
+    стирай лёк варежкой и отвечай на вопросы! 🧤✨</p>
+    <button id="startBtn">Начать игру!</button>
+  </div>
+
+  <!-- Подсказка -->
+  <div id="hint">🧤 Води варежкой по экрану, чтобы стереть лёд!</div>
+
+  <!-- Прогресс -->
+  <div id="progress">
+    Растоплено: <span id="progressBar"><span id="progressFill"></span></span>
+    <span id="progressText">0%</span>
+  </div>
+
+  <!-- Счётчик -->
+  <div id="score">⭐ Очки: <span id="scoreValue">0</span></div>
+
+  <!-- Модальное окно с вопросом -->
+  <div id="modal">
+    <div class="modal-content">
+      <button class="close-modal" onclick="closeModal()">×</button>
+      <h2 id="qTitle">Вопрос</h2>
+      <div class="question-text" id="qText"></div>
+      <div class="answers" id="qAnswers"></div>
+      <button class="hint-btn" id="hintBtn">💡 Подсказка</button>
+      <div class="hint-text" id="hintText"></div>
+    </div>
+  </div>
+
+  <!-- Финальный экран -->
+  <div id="finalScreen">
+    <div>
+      <h1>🎉 Молодец! 🎉</h1>
+      <p>Ты расколдовал деревню!<br>Набрано очков: <span id="finalScore">0</span></p>
+      <button id="startBtn" onclick="location.reload()">Играть снова</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== ВОПРОСЫ ====================
+const questions = {
+  tree: {
+    title: "🎄 Новогодняя ёлка",
+    text: "Что вешают на самую верхушку ёлки?",
+    answers: ["⭐ Звезду", "🍎 Яблоко", "🎈 Шарик", "🧦 Носок"],
+    correct: 0,
+    hint: "Она светится ярко-ярко и находится на самом верху! ✨"
+  },
+  house: {
+    title: "🏠 Уютный домик",
+    text: "Кто приносит детям подарки под ёлку?",
+    answers: ["🎅 Дед Мороз", "🐻 Медведь", "🐺 Волк", "☀️ Солнышко"],
+    correct: 0,
+    hint: "У него длинная белая борода и красная шуба! 🎅"
+  },
+  shop: {
+    title: "🎁 Магазин подарков",
+    text: "Во что Дед Мороз кладёт подарки?",
+    answers: ["🎒 В рюкзак", "🎁 В мешок", "📦 В коробку", "🧳 В чемодан"],
+    correct: 1,
+    hint: "Это большой красный мешок, который он носит за плечом! 🎒"
+  },
+  lamp: {
+    title: "💡 Светлый фонарь",
+    text: "Кто является внучкой Деда Мороза?",
+    answers: ["👸 Принцесса", "❄️ Снегурочка", "🧚 Фея", "👸 Королева"],
+    correct: 1,
+    hint: "Она сделана из снега и такая же холодная и красивая! ❄️"
+  },
+  snowman: {
+    title: "⛄ Весёлый снеговик",
+    text: "Из чего лепят снеговика?",
+    answers: ["🧱 Из камней", "⛄ Из снега", "🥕 Из морковки", "🍞 Из теста"],
+    correct: 1,
+    hint: "Это белое и холодное, падает с неба зимой! ❄️"
+  }
+};
+
+// ==================== ПЕРЕМЕННЫЕ ====================
+const canvas = document.getElementById('iceCanvas');
+const ctx = canvas.getContext('2d');
+const mitten = document.getElementById('mitten');
+const game = document.getElementById('game');
+const startScreen = document.getElementById('startScreen');
+const hint = document.getElementById('hint');
+const progress = document.getElementById('progress');
+const progressFill = document.getElementById('progressFill');
+const progressText = document.getElementById('progressText');
+const scoreEl = document.getElementById('score');
+const scoreValue = document.getElementById('scoreValue');
+const modal = document.getElementById('modal');
+const finalScreen = document.getElementById('finalScreen');
+
+let isDrawing = false;
+let scratchedPixels = 0;
+let totalPixels = 0;
+let score = 0;
+let askedQuestions = new Set();
+let audioCtx = null;
+let crunchInterval = null;
+let gameStarted = false;
+
+// ==================== РАЗМЕР CANVAS ====================
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  drawIce();
+  totalPixels = canvas.width * canvas.height;
+}
+
+// ==================== РИСУЕМ ЛЁД ====================
+function drawIce() {
+  // Основной градиент льда
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, 'rgba(173, 216, 255, 0.95)');
+  grad.addColorStop(0.5, 'rgba(200, 230, 255, 0.92)');
+  grad.addColorStop(1, 'rgba(220, 240, 255, 0.95)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Трещины и узоры
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 30; i++) {
+    ctx.beginPath();
+    const x = Math.random() * canvas.width;
+    const y = Math.random() * canvas.height;
+    ctx.moveTo(x, y);
+    for (let j = 0; j < 5; j++) {
+      ctx.lineTo(x + (Math.random() - 0.5) * 200, y + (Math.random() - 0.5) * 200);
+    }
+    ctx.stroke();
+  }
+
+  // Снежинки внутри льда
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+  for (let i = 0; i < 100; i++) {
+    const x = Math.random() * canvas.width;
+    const y = Math.random() * canvas.height;
+    const r = Math.random() * 3 + 1;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Иней по краям
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 200; i++) {
+    const side = Math.floor(Math.random() * 4);
+    let x, y;
+    if (side === 0) { x = Math.random() * canvas.width; y = Math.random() * 50; }
+    else if (side === 1) { x = Math.random() * canvas.width; y = canvas.height - Math.random() * 50; }
+    else if (side === 2) { x = Math.random() * 50; y = Math.random() * canvas.height; }
+    else { x = canvas.width - Math.random() * 50; y = Math.random() * canvas.height; }
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30);
+    ctx.stroke();
+  }
+
+  // Текст "ЗАМЕРЗЛА"
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+  ctx.font = 'bold 120px Comic Sans MS';
+  ctx.textAlign = 'center';
+  ctx.fillText('❄ ЗАМЕРЗЛА ❄', canvas.width / 2, canvas.height / 2);
+}
+
+// ==================== ЗВУК СКРИПА СНЕГА ====================
+function initAudio() {
+  if (audioCtx) return;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  } catch(e) { console.log('Аудио недоступно'); }
+}
+
+function playCrunch() {
+  if (!audioCtx) return;
+  const duration = 0.1;
+  const bufferSize = audioCtx.sampleRate * duration;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+
+  // Белый шум с быстрым затуханием
+  for (let i = 0; i < bufferSize; i++) {
+    const env = Math.pow(1 - i / bufferSize, 2);
+    data[i] = (Math.random() * 2 - 1) * env * 0.3;
+  }
+
+  const source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+
+  // Фильтр высоких частот для "хруста"
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 2000;
+
+  const gain = audioCtx.createGain();
+  gain.gain.value = 0.15;
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  source.start();
+}
+
+function startCrunching() {
+  if (crunchInterval) return;
+  playCrunch();
+  crunchInterval = setInterval(playCrunch, 150);
+}
+
+function stopCrunching() {
+  if (crunchInterval) {
+    clearInterval(crunchInterval);
+    crunchInterval = null;
+  }
+}
+
+// ==================== СНЕЖИНКИ ====================
+function createSnowflakes() {
+  const village = document.getElementById('village');
+  for (let i = 0; i < 50; i++) {
+    const flake = document.createElement('div');
+    flake.className = 'snowflake';
+    flake.textContent = Math.random() > 0.5 ? '❄' : '❅';
+    flake.style.left = Math.random() * 100 + '%';
+    flake.style.fontSize = (Math.random() * 15 + 10) + 'px';
+    flake.style.animationDuration = (Math.random() * 10 + 8) + 's';
+    flake.style.animationDelay = Math.random() * 10 + 's';
+    flake.style.opacity = Math.random() * 0.7 + 0.3;
+    village.appendChild(flake);
+  }
+}
+
+// ==================== ДВИЖЕНИЕ ВАРЕЖКИ ====================
+function moveMitten(e) {
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  mitten.style.left = clientX + 'px';
+  mitten.style.top = clientY + 'px';
+
+  if (isDrawing && gameStarted) {
+    scratch(clientX, clientY);
+  }
+}
+
+// ==================== СТИРАНИЕ ЛЬДА ====================
+function scratch(x, y) {
+  ctx.globalCompositeOperation = 'destination-out';
+  const radius = 50;
+
+  // Основной круг стирания
+  const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  grad.addColorStop(0, 'rgba(0,0,0,1)');
+  grad.addColorStop(0.7, 'rgba(0,0,0,0.8)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Дополнительные "осколки" для реалистичности
+  for (let i = 0; i < 3; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = Math.random() * 30;
+    const sx = x + Math.cos(angle) * dist;
+    const sy = y + Math.sin(angle) * dist;
+    ctx.beginPath();
+    ctx.arc(sx, sy, Math.random() * 8 + 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.globalCompositeOperation = 'source-over';
+  updateProgress();
+}
+
+// ==================== ПРОГРЕСС ====================
+function updateProgress() {
+  // Считаем прозрачные пиксели
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const data = imageData.data;
+  let transparent = 0;
+  // Проверяем каждый 10-й пиксель для производительности
+  for (let i = 3; i < data.length; i += 40) {
+    if (data[i] === 0) transparent++;
+  }
+  const total = data.length / 40;
+  const percent = Math.min(100, Math.round((transparent / total) * 100));
+
+  progressFill.style.width = percent + '%';
+  progressText.textContent = percent + '%';
+
+  // Если растоплено достаточно — показываем деревню полностью
+  if (percent >= 70 && !game.dataset.revealed) {
+    game.dataset.revealed = 'true';
+    revealVillage();
+  }
+}
+
+// ==================== РАСКРЫТИЕ ДЕРЕВНИ ====================
+function revealVillage() {
+  // Полностью стираем лёк с анимацией
+  canvas.style.transition = 'opacity 1.5s';
+  canvas.style.opacity = '0';
+  hint.style.display = 'none';
+  progress.style.display = 'none';
+
+  setTimeout(() => {
+    canvas.style.display = 'none';
+    scoreEl.style.display = 'block';
+  }, 1500);
+}
+
+// ==================== ВОПРОСЫ ====================
+function showQuestion(qKey) {
+  if (askedQuestions.has(qKey)) return;
+  const q = questions[qKey];
+  if (!q) return;
+
+  document.getElementById('qTitle').textContent = q.title;
+  document.getElementById('qText').textContent = q.text;
+  document.getElementById('hintText').textContent = q.hint;
+  document.getElementById('hintText').classList.remove('show');
+
+  const answersDiv = document.getElementById('qAnswers');
+  answersDiv.innerHTML = '';
+  q.answers.forEach((ans, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = ans;
+    btn.onclick = () => checkAnswer(idx, q.correct, qKey, btn);
+    answersDiv.appendChild(btn);
+  });
+
+  modal.classList.add('show');
+}
+
+function checkAnswer(selected, correct, qKey, btn) {
+  const buttons = document.querySelectorAll('.answer-btn');
+  buttons.forEach(b => b.disabled = true);
+
+  if (selected === correct) {
+    btn.classList.add('correct');
+    score += 10;
+    scoreValue.textContent = score;
+    askedQuestions.add(qKey);
+
+    // Объект радуется
+    const obj = document.querySelector(`[data-q="${qKey}"]`);
+    if (obj) {
+      obj.classList.add('shake');
+      setTimeout(() => obj.classList.remove('shake'), 500);
+    }
+
+    setTimeout(() => {
+      closeModal();
+      checkFinal();
+    }, 1200);
+  } else {
+    btn.classList.add('wrong');
+    // Подсвечиваем правильный
+    setTimeout(() => {
+      buttons[correct].classList.add('correct');
+    }, 500);
+    setTimeout(() => {
+      closeModal();
+    }, 2000);
+  }
+}
+
+function closeModal() {
+  modal.classList.remove('show');
+}
+
+document.getElementById('hintBtn').onclick = () => {
+  document.getElementById('hintText').classList.toggle('show');
+};
+
+// ==================== ФИНАЛ ====================
+function checkFinal() {
+  if (askedQuestions.size === Object.keys(questions).length) {
+    setTimeout(() => {
+      document.getElementById('finalScore').textContent = score;
+      finalScreen.classList.add('show');
+    }, 500);
+  }
+}
+
+// ==================== КЛИК ПО ОБЪЕКТАМ ====================
+document.querySelectorAll('.obj').forEach(obj => {
+  obj.addEventListener('click', (e) => {
+    if (!game.dataset.revealed) return;
+    e.stopPropagation();
+    showQuestion(obj.dataset.q);
+  });
+});
+
+// ==================== СТАРТ ====================
+document.getElementById('startBtn').onclick = () => {
+  initAudio();
+  startScreen.style.display = 'none';
+  hint.style.display = 'block';
+  progress.style.display = 'block';
+  gameStarted = true;
+  createSnowflakes();
+};
+
+// ==================== СОБЫТИЯ ====================
+window.addEventListener('resize', () => {
+  if (!gameStarted) resizeCanvas();
+});
+
+game.addEventListener('mousemove', moveMitten);
+game.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  moveMitten(e);
+}, { passive: false });
+
+game.addEventListener('mousedown', (e) => {
+  if (!gameStarted) return;
+  isDrawing = true;
+  mitten.classList.add('scratching');
+  startCrunching();
+  scratch(e.clientX, e.clientY);
+});
+
+game.addEventListener('touchstart', (e) => {
+  if (!gameStarted) return;
+  isDrawing = true;
+  mitten.classList.add('scratching');
+  initAudio();
+  startCrunching();
+  const t = e.touches[0];
+  scratch(t.clientX, t.clientY);
+});
+
+['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(evt => {
+  game.addEventListener(evt, () => {
+    isDrawing = false;
+    mitten.classList.remove('scratching');
+    stopCrunching();
+  });
+});
+
+// ==================== ИНИЦИАЛИЗАЦИЯ ====================
+resizeCanvas();
+</script>
+
+</body>
+</html>
